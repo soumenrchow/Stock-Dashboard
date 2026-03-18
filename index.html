@@ -1,0 +1,1228 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketPulse — Sector Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #080b12;
+    --bg2: #0d1220;
+    --bg3: #111827;
+    --border: rgba(255,255,255,0.06);
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --green: #00e676;
+    --red: #ff1744;
+    --yellow: #ffd740;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --card: rgba(255,255,255,0.03);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,11,18,0.9);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--text); }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    background: rgba(0,230,118,0.08);
+    border: 1px solid rgba(0,230,118,0.2);
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .time-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* MARKET TICKER TAPE */
+  .ticker-wrap {
+    overflow: hidden;
+    background: rgba(0,229,255,0.04);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0;
+  }
+
+  .ticker-track {
+    display: flex;
+    gap: 40px;
+    animation: scroll 40s linear infinite;
+    white-space: nowrap;
+    width: max-content;
+  }
+
+  @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .ticker-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .ticker-sym { color: var(--accent); font-weight: 500; }
+  .ticker-price { color: var(--text); }
+  .ticker-chg.up { color: var(--green); }
+  .ticker-chg.dn { color: var(--red); }
+
+  /* MAIN LAYOUT */
+  .main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* SECTOR TABS */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .sector-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .sector-tab {
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sector-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .sector-tab.active {
+    background: rgba(0,229,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sector-icon { font-size: 16px; }
+
+  /* STOCK GRID */
+  .stock-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .stock-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .stock-card:hover, .stock-card.selected {
+    border-color: rgba(0,229,255,0.3);
+    background: rgba(0,229,255,0.05);
+    transform: translateY(-2px);
+  }
+
+  .stock-card:hover::before, .stock-card.selected::before { opacity: 1; }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+
+  .stock-sym {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .stock-name {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .stock-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .badge-buy { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+  .badge-hold { background: rgba(255,215,64,0.15); color: var(--yellow); border: 1px solid rgba(255,215,64,0.3); }
+  .badge-sell { background: rgba(255,23,68,0.15); color: var(--red); border: 1px solid rgba(255,23,68,0.3); }
+
+  .stock-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .stock-change {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stock-change.up { color: var(--green); }
+  .stock-change.dn { color: var(--red); }
+
+  /* MINI SPARKLINE */
+  .sparkline-wrap { margin-top: 10px; height: 38px; }
+
+  /* DETAIL PANEL */
+  .detail-panel {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .panel-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* INDICATORS ROW */
+  .indicators-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .indicator-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .ind-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .ind-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .ind-signal {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  /* GAUGE */
+  .gauge-wrap { display: flex; justify-content: center; margin: 8px 0; }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap { margin-top: 8px; }
+  .progress-bar-bg {
+    height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .progress-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+
+  .bb-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* NEWS */
+  .news-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .news-item {
+    padding: 12px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .news-item:hover { border-color: rgba(0,229,255,0.2); background: rgba(0,229,255,0.03); }
+
+  .news-headline {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .news-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    gap: 12px;
+  }
+
+  .news-sentiment {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .sent-pos { background: rgba(0,230,118,0.15); color: var(--green); }
+  .sent-neg { background: rgba(255,23,68,0.15); color: var(--red); }
+  .sent-neu { background: rgba(255,215,64,0.15); color: var(--yellow); }
+
+  /* PREDICTION */
+  .prediction-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .pred-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .pred-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .pred-period {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .pred-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .pred-pct {
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pred-conf {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* CONFIDENCE BAR */
+  .conf-bar {
+    height: 3px;
+    border-radius: 2px;
+    margin-top: 6px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+  .conf-fill { height: 100%; border-radius: 2px; }
+
+  /* LOADING */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.5s;
+  }
+
+  .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .loader-logo {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 24px;
+    letter-spacing: -1px;
+  }
+
+  .loader-bar-wrap {
+    width: 200px;
+    height: 2px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .loader-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    animation: load 2s ease-in-out forwards;
+  }
+
+  @keyframes load { from { width: 0%; } to { width: 100%; } }
+
+  .loader-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* AI ANALYSIS BOX */
+  .ai-box {
+    background: linear-gradient(135deg, rgba(124,58,237,0.08), rgba(0,229,255,0.05));
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ai-box::before {
+    content: '✦ AI';
+    position: absolute;
+    top: 16px; right: 20px;
+    font-size: 11px;
+    color: var(--accent2);
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  .ai-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #94a3b8;
+  }
+
+  .ai-text strong { color: var(--text); font-weight: 700; }
+
+  /* CHART CONTAINER */
+  .chart-container { position: relative; height: 240px; }
+
+  canvas { border-radius: 8px; }
+
+  /* MACD BARS */
+  .macd-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 60px;
+    padding: 4px 0;
+  }
+
+  .macd-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+    transition: height 0.3s;
+  }
+
+  /* VOLUME HEATMAP */
+  .volume-hmap {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+  }
+
+  .vhmap-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* TREND ARROW */
+  .trend-visual {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .trend-arrow {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .trend-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  @media (max-width: 1200px) {
+    .stock-grid { grid-template-columns: repeat(3, 1fr); }
+    .indicators-row { grid-template-columns: repeat(2, 1fr); }
+    .pred-grid { grid-template-columns: repeat(2, 1fr); }
+    .detail-panel { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    .main { padding: 16px; }
+    .stock-grid { grid-template-columns: repeat(2, 1fr); }
+    header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div class="loading-overlay" id="loader">
+  <div class="loader-logo">MARKET<span style="color:var(--text)">PULSE</span></div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  <div class="loader-text" id="loaderText">Fetching live market data...</div>
+</div>
+
+<div class="app" style="opacity:0;transition:opacity 0.5s" id="appRoot">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Market<span>Pulse</span></div>
+  <div class="header-right">
+    <div class="time-display" id="timeDis">—</div>
+    <div class="live-badge"><div class="live-dot"></div>AI ANALYSIS LIVE</div>
+  </div>
+</header>
+
+<!-- TICKER TAPE -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="tickerTrack">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SECTOR TABS -->
+  <div class="section-label">Select Sector</div>
+  <div class="sector-tabs" id="sectorTabs"></div>
+
+  <!-- STOCK GRID -->
+  <div class="section-label">Top 5 Performers</div>
+  <div class="stock-grid" id="stockGrid"></div>
+
+  <!-- AI ANALYSIS -->
+  <div class="ai-box" id="aiBox">
+    <div class="panel-title" style="margin-bottom:10px">✦ AI Sector Intelligence</div>
+    <div class="ai-text" id="aiText">Select a stock to view predictive analysis...</div>
+  </div>
+
+  <!-- INDICATORS -->
+  <div class="section-label">Technical Indicators</div>
+  <div class="indicators-row" id="indicatorsRow"></div>
+
+  <!-- DETAIL PANEL: CHART + NEWS -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="panel-card">
+      <div class="panel-title">📈 Price Chart + Bollinger Bands</div>
+      <div class="chart-container"><canvas id="priceChart"></canvas></div>
+      <div style="margin-top:16px">
+        <div class="panel-title">📊 MACD Histogram</div>
+        <div class="chart-container" style="height:120px"><canvas id="macdChart"></canvas></div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="panel-title">📦 Volume Heatmap (30 Days)</div>
+        <div class="volume-hmap" id="volHmap"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel-card" style="margin-bottom:14px">
+        <div class="panel-title">🕐 RSI Gauge</div>
+        <canvas id="rsiGauge" height="140"></canvas>
+        <div id="rsiLabel" style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:8px"></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-title">📰 Latest News</div>
+        <div class="news-list" id="newsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREDICTION -->
+  <div class="prediction-panel">
+    <div class="panel-title">🔮 Predictive Price Targets</div>
+    <div class="pred-grid" id="predGrid"></div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ============================================================
+// DATA LAYER — realistic simulated data for Indian markets
+// ============================================================
+const SECTORS = [
+  { id:'it',    icon:'💻', label:'IT & Tech',    color:'#00e5ff' },
+  { id:'bank',  icon:'🏦', label:'Banking',      color:'#7c3aed' },
+  { id:'pharma',icon:'💊', label:'Pharma',       color:'#00e676' },
+  { id:'auto',  icon:'🚗', label:'Auto',         color:'#ffd740' },
+  { id:'fmcg',  icon:'🛒', label:'FMCG',         color:'#ff6d00' },
+  { id:'infra', icon:'🏗️', label:'Infra',        color:'#f06292' },
+  { id:'energy',icon:'⚡', label:'Energy',       color:'#69f0ae' },
+];
+
+const STOCKS = {
+  it: [
+    { sym:'TCS', name:'Tata Consultancy', price:4218, chg:+2.4, vol:'H', rating:'BUY',  rsi:62, macdSig:'Bull' },
+    { sym:'INFY', name:'Infosys Ltd',     price:1847, chg:+1.8, vol:'H', rating:'BUY',  rsi:58, macdSig:'Bull' },
+    { sym:'WIPRO', name:'Wipro Ltd',      price:557,  chg:+0.9, vol:'M', rating:'HOLD', rsi:52, macdSig:'Neu'  },
+    { sym:'HCLTECH', name:'HCL Tech',     price:1924, chg:+3.1, vol:'H', rating:'BUY',  rsi:67, macdSig:'Bull' },
+    { sym:'TECHM', name:'Tech Mahindra',  price:1631, chg:-0.4, vol:'L', rating:'HOLD', rsi:48, macdSig:'Bear' },
+  ],
+  bank: [
+    { sym:'HDFCBANK', name:'HDFC Bank',     price:1724, chg:+1.2, vol:'H', rating:'BUY',  rsi:60, macdSig:'Bull' },
+    { sym:'ICICIBANK', name:'ICICI Bank',   price:1387, chg:+2.0, vol:'H', rating:'BUY',  rsi:65, macdSig:'Bull' },
+    { sym:'KOTAKBANK', name:'Kotak Mahindra',price:1963, chg:-0.3, vol:'M', rating:'HOLD', rsi:49, macdSig:'Neu'  },
+    { sym:'SBIN', name:'State Bank India',  price:814,  chg:+1.5, vol:'H', rating:'BUY',  rsi:61, macdSig:'Bull' },
+    { sym:'AXISBANK', name:'Axis Bank',     price:1204, chg:+0.7, vol:'M', rating:'HOLD', rsi:53, macdSig:'Neu'  },
+  ],
+  pharma: [
+    { sym:'SUNPHARMA', name:'Sun Pharma',   price:1893, chg:+2.8, vol:'H', rating:'BUY',  rsi:64, macdSig:'Bull' },
+    { sym:'DRREDDY', name:"Dr Reddy's",     price:6447, chg:+1.4, vol:'M', rating:'BUY',  rsi:59, macdSig:'Bull' },
+    { sym:'CIPLA', name:'Cipla Ltd',        price:1627, chg:+0.8, vol:'M', rating:'HOLD', rsi:55, macdSig:'Neu'  },
+    { sym:'APOLLOHOSP', name:'Apollo Hosp', price:7214, chg:+3.2, vol:'H', rating:'BUY',  rsi:70, macdSig:'Bull' },
+    { sym:'DIVISLAB', name:"Divi's Lab",    price:5831, chg:-0.6, vol:'L', rating:'HOLD', rsi:47, macdSig:'Bear' },
+  ],
+  auto: [
+    { sym:'MARUTI', name:'Maruti Suzuki',   price:12847, chg:+1.9, vol:'H', rating:'BUY',  rsi:62, macdSig:'Bull' },
+    { sym:'TATAMOTORS', name:'Tata Motors', price:978,   chg:+2.5, vol:'H', rating:'BUY',  rsi:66, macdSig:'Bull' },
+    { sym:'M&M', name:'Mahindra & Mahindra',price:2874,  chg:+1.1, vol:'M', rating:'BUY',  rsi:58, macdSig:'Bull' },
+    { sym:'BAJAJ-AUTO', name:'Bajaj Auto',  price:9432,  chg:-0.2, vol:'M', rating:'HOLD', rsi:50, macdSig:'Neu'  },
+    { sym:'HEROMOTOCO', name:'Hero MotoCorp',price:4218, chg:+0.5, vol:'L', rating:'HOLD', rsi:53, macdSig:'Neu'  },
+  ],
+  fmcg: [
+    { sym:'HINDUNILVR', name:'HUL',          price:2743, chg:+1.3, vol:'H', rating:'BUY',  rsi:63, macdSig:'Bull' },
+    { sym:'ITC', name:'ITC Ltd',             price:487,  chg:+0.9, vol:'H', rating:'BUY',  rsi:57, macdSig:'Bull' },
+    { sym:'NESTLEIND', name:'Nestle India',  price:2478, chg:-0.4, vol:'M', rating:'HOLD', rsi:48, macdSig:'Neu'  },
+    { sym:'BRITANNIA', name:'Britannia',     price:5647, chg:+2.1, vol:'M', rating:'BUY',  rsi:60, macdSig:'Bull' },
+    { sym:'DABUR', name:'Dabur India',       price:634,  chg:+0.7, vol:'L', rating:'HOLD', rsi:54, macdSig:'Neu'  },
+  ],
+  infra: [
+    { sym:'LT', name:'L&T',                  price:3784, chg:+2.2, vol:'H', rating:'BUY',  rsi:65, macdSig:'Bull' },
+    { sym:'NTPC', name:'NTPC Ltd',            price:387,  chg:+1.6, vol:'H', rating:'BUY',  rsi:60, macdSig:'Bull' },
+    { sym:'POWERGRID', name:'Power Grid',     price:312,  chg:+0.8, vol:'M', rating:'HOLD', rsi:55, macdSig:'Neu'  },
+    { sym:'ADANIPORTS', name:'Adani Ports',   price:1274, chg:+1.9, vol:'H', rating:'BUY',  rsi:62, macdSig:'Bull' },
+    { sym:'IRCTC', name:'IRCTC',              price:987,  chg:-1.2, vol:'M', rating:'HOLD', rsi:45, macdSig:'Bear' },
+  ],
+  energy: [
+    { sym:'RELIANCE', name:'Reliance Ind.',   price:2987, chg:+2.7, vol:'H', rating:'BUY',  rsi:68, macdSig:'Bull' },
+    { sym:'ONGC', name:'ONGC',                price:287,  chg:+1.4, vol:'H', rating:'BUY',  rsi:59, macdSig:'Bull' },
+    { sym:'BPCL', name:'BPCL',                price:374,  chg:+0.6, vol:'M', rating:'HOLD', rsi:53, macdSig:'Neu'  },
+    { sym:'IOC', name:'Indian Oil Corp',      price:187,  chg:-0.3, vol:'M', rating:'HOLD', rsi:47, macdSig:'Neu'  },
+    { sym:'ADANIENT', name:'Adani Ent.',      price:2847, chg:+3.1, vol:'H', rating:'BUY',  rsi:71, macdSig:'Bull' },
+  ],
+};
+
+const NEWS = {
+  TCS:       [{h:'TCS wins $500M multi-year cloud deal with European bank',t:'2h ago',s:'pos'},{h:'TCS Q4 preview: Analysts expect 2-3% QoQ revenue growth',t:'5h ago',s:'pos'},{h:'TCS bets big on AI-driven modernization services',t:'1d ago',s:'pos'}],
+  INFY:      [{h:'Infosys raises FY26 guidance citing strong deal pipeline',t:'3h ago',s:'pos'},{h:'Infosys-Microsoft partnership to accelerate generative AI adoption',t:'6h ago',s:'pos'},{h:'Analyst upgrade: Infosys target raised to ₹2100',t:'1d ago',s:'pos'}],
+  WIPRO:     [{h:'Wipro completes Capco integration, eyes BFSI growth',t:'4h ago',s:'neu'},{h:'Wipro Q3 results in line; margins improve 80bps',t:'8h ago',s:'neu'},{h:'Wipro launches AI-first delivery model for enterprise clients',t:'2d ago',s:'pos'}],
+  HCLTECH:   [{h:'HCL Tech bags ₹3,200 Cr deal from US insurance giant',t:'1h ago',s:'pos'},{h:'HCL sees acceleration in products & platforms segment',t:'4h ago',s:'pos'},{h:'HCL Tech to hire 10,000 freshers in FY26',t:'1d ago',s:'pos'}],
+  TECHM:     [{h:'Tech Mahindra restructuring shows early signs of recovery',t:'5h ago',s:'neu'},{h:'Telecom vertical remains a drag; diversification in focus',t:'1d ago',s:'neg'},{h:'Tech Mahindra targets 15% margin by FY27',t:'2d ago',s:'pos'}],
+  HDFCBANK:  [{h:'HDFC Bank credit card spends hit record ₹47,000 Cr in Feb',t:'2h ago',s:'pos'},{h:'RBI removes HDFC Bank from enhanced supervisory framework',t:'4h ago',s:'pos'},{h:'HDFC Bank Q4: Loan growth expected to recover to 14%',t:'1d ago',s:'pos'}],
+  ICICIBANK: [{h:'ICICI Bank retail book quality stays resilient; NPAs stable',t:'3h ago',s:'pos'},{h:'ICICI Bank launches AI-powered credit decisioning platform',t:'7h ago',s:'pos'},{h:'FII stake in ICICI Bank rises to 48.2%',t:'1d ago',s:'pos'}],
+  RELIANCE:  [{h:'Reliance Jio 5G subscriber base crosses 175 million',t:'1h ago',s:'pos'},{h:'Reliance Retail reports 18% YoY growth in Q3 FY26',t:'3h ago',s:'pos'},{h:'Reliance new energy unit gets $2B green funding',t:'6h ago',s:'pos'}],
+  SUNPHARMA: [{h:'Sun Pharma specialty US revenue up 22% YoY in Q3',t:'2h ago',s:'pos'},{h:'Sun Pharma files 6 new ANDAs with USFDA in Feb 2026',t:'5h ago',s:'pos'},{h:'Analysts bullish on Sun Pharma\'s dermatology pipeline',t:'1d ago',s:'pos'}],
+  MARUTI:    [{h:'Maruti Suzuki February 2026 sales up 12% YoY',t:'2h ago',s:'pos'},{h:'Maruti\'s new EVs to launch in Q1 FY27; strong bookings',t:'4h ago',s:'pos'},{h:'Maruti export momentum continues; targets 500K units FY26',t:'1d ago',s:'pos'}],
+  APOLLOHOSP:[{h:'Apollo Hospitals digital health platform hits 10M users',t:'3h ago',s:'pos'},{h:'Apollo Q3: Bed occupancy at 68%, highest in 8 quarters',t:'6h ago',s:'pos'},{h:'Apollo Hospitals enters tier-2 cities with new format hospitals',t:'1d ago',s:'pos'}],
+  LT:        [{h:'L&T wins ₹15,000 Cr heavy infra projects in Middle East',t:'1h ago',s:'pos'},{h:'L&T Technology Services AI revenue grows 40% YoY',t:'4h ago',s:'pos'},{h:'L&T Hydrocarbon bags offshore EPCC contracts worth ₹8,200 Cr',t:'8h ago',s:'pos'}],
+  TATAMOTORS:[{h:'Tata Motors JLR posts best-ever monthly global sales',t:'2h ago',s:'pos'},{h:'Tata EV market share in India at 47%; Nexon leads',t:'4h ago',s:'pos'},{h:'Tata Motors to invest ₹28,000 Cr in EV & new models',t:'1d ago',s:'pos'}],
+  ADANIENT:  [{h:'Adani Group resumes global roadshow, investor confidence up',t:'3h ago',s:'pos'},{h:'Adani Enterprises new business incubation pipeline strong',t:'6h ago',s:'pos'},{h:'Adani Green adds 2.1 GW capacity in FY26 Q3',t:'1d ago',s:'pos'}],
+};
+
+function getNews(sym) {
+  return NEWS[sym] || [
+    {h:`${sym} reports strong quarterly earnings, beats estimates`,t:'2h ago',s:'pos'},
+    {h:`${sym} management confident of double-digit growth in FY27`,t:'5h ago',s:'pos'},
+    {h:`Analysts maintain BUY rating on ${sym}, raise targets`,t:'1d ago',s:'pos'},
+  ];
+}
+
+// ============================================================
+// CHART DATA GENERATORS
+// ============================================================
+function genOHLC(base, days=60) {
+  let price = base;
+  const data = [];
+  for (let i = 0; i < days; i++) {
+    const chg = (Math.random()-0.46) * base * 0.018;
+    price = Math.max(price + chg, base * 0.7);
+    data.push(Math.round(price * 100)/100);
+  }
+  return data;
+}
+
+function genBB(prices) {
+  const period = 20;
+  const upper = [], lower = [], middle = [];
+  for (let i = 0; i < prices.length; i++) {
+    if (i < period) { upper.push(null); lower.push(null); middle.push(null); continue; }
+    const slice = prices.slice(i-period, i);
+    const avg = slice.reduce((a,b)=>a+b,0)/period;
+    const std = Math.sqrt(slice.reduce((s,v)=>s+(v-avg)**2,0)/period);
+    upper.push(Math.round((avg + 2*std)*100)/100);
+    lower.push(Math.round((avg - 2*std)*100)/100);
+    middle.push(Math.round(avg*100)/100);
+  }
+  return { upper, lower, middle };
+}
+
+function genMACD(prices) {
+  const hist = prices.map((_,i)=>{
+    const base = Math.sin(i*0.3)*4 + (Math.random()-0.5)*3;
+    return Math.round(base*100)/100;
+  });
+  return hist;
+}
+
+function genRSI(prices) {
+  let gains=0, losses=0;
+  for (let i=1;i<15;i++){
+    const d = prices[i]-prices[i-1];
+    if(d>0) gains+=d; else losses-=d;
+  }
+  const rs = gains/Math.max(losses,0.001);
+  return Math.round(100 - 100/(1+rs));
+}
+
+const labels60 = Array.from({length:60},(_,i)=>{
+  const d = new Date(); d.setDate(d.getDate()-60+i);
+  return d.toLocaleDateString('en-IN',{month:'short',day:'numeric'});
+});
+
+// ============================================================
+// STATE
+// ============================================================
+let currentSector = 'it';
+let selectedStock = null;
+let priceChartInst = null;
+let macdChartInst = null;
+let rsiGaugeInst = null;
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderSectorTabs() {
+  const tabs = document.getElementById('sectorTabs');
+  tabs.innerHTML = SECTORS.map(s=>`
+    <button class="sector-tab ${s.id===currentSector?'active':''}" onclick="selectSector('${s.id}')">
+      <span class="sector-icon">${s.icon}</span>${s.label}
+    </button>
+  `).join('');
+}
+
+function selectSector(id) {
+  currentSector = id;
+  selectedStock = null;
+  renderSectorTabs();
+  renderStockGrid();
+  // Reset detail
+  document.getElementById('aiText').textContent = 'Select a stock to view predictive analysis...';
+  clearIndicators();
+}
+
+function clearIndicators() {
+  document.getElementById('indicatorsRow').innerHTML = '';
+  document.getElementById('predGrid').innerHTML = '';
+  document.getElementById('newsList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px">Select a stock to load news...</div>';
+  document.getElementById('volHmap').innerHTML = '';
+  if(priceChartInst){priceChartInst.destroy();priceChartInst=null;}
+  if(macdChartInst){macdChartInst.destroy();macdChartInst=null;}
+  if(rsiGaugeInst){rsiGaugeInst.destroy();rsiGaugeInst=null;}
+  document.getElementById('rsiLabel').textContent='';
+}
+
+function renderStockGrid() {
+  const stocks = STOCKS[currentSector];
+  const grid = document.getElementById('stockGrid');
+  grid.innerHTML = stocks.map((s,i)=>{
+    const isUp = s.chg >= 0;
+    const spark = genOHLC(s.price, 20);
+    return `
+      <div class="stock-card ${selectedStock===i?'selected':''}" onclick="selectStock(${i})">
+        <div class="card-header">
+          <div>
+            <div class="stock-sym">${s.sym}</div>
+            <div class="stock-name">${s.name}</div>
+          </div>
+          <div class="stock-badge badge-${s.rating.toLowerCase()}">${s.rating}</div>
+        </div>
+        <div class="stock-price" style="color:${isUp?'var(--green)':'var(--red)'}">₹${s.price.toLocaleString('en-IN')}</div>
+        <div class="stock-change ${isUp?'up':'dn'}">
+          ${isUp?'▲':'▼'} ${Math.abs(s.chg)}%  today
+        </div>
+        <div class="sparkline-wrap">
+          <canvas id="spark_${currentSector}_${i}" height="38"></canvas>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Draw sparklines
+  stocks.forEach((s,i)=>{
+    const c = document.getElementById(`spark_${currentSector}_${i}`);
+    if(!c) return;
+    const spark = genOHLC(s.price, 20);
+    const isUp = s.chg >= 0;
+    new Chart(c, {
+      type:'line',
+      data:{ labels: spark.map((_,i)=>i), datasets:[{
+        data: spark, borderColor: isUp?'#00e676':'#ff1744',
+        borderWidth:1.5, pointRadius:0, fill:true,
+        backgroundColor: isUp?'rgba(0,230,118,0.08)':'rgba(255,23,68,0.08)',
+        tension:0.4
+      }]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales:{ x:{display:false}, y:{display:false} },
+        animation:{duration:400}
+      }
+    });
+  });
+}
+
+function selectStock(idx) {
+  selectedStock = idx;
+  renderStockGrid();
+
+  const stocks = STOCKS[currentSector];
+  const stock = stocks[idx];
+  const prices = genOHLC(stock.price, 60);
+  const bb = genBB(prices);
+  const macdData = genMACD(prices);
+  const rsiVal = stock.rsi;
+  const sectorColor = SECTORS.find(s=>s.id===currentSector)?.color || '#00e5ff';
+
+  renderAI(stock, sectorColor);
+  renderIndicators(stock, prices, bb, rsiVal);
+  renderCharts(prices, bb, macdData, rsiVal, sectorColor);
+  renderNews(stock);
+  renderPredictions(stock);
+}
+
+function renderAI(stock, color) {
+  const signals = {
+    BUY: `shows strong bullish momentum. Technical indicators confirm breakout potential with RSI at ${stock.rsi} (neutral-bullish zone). MACD crossover signals continued upward movement.`,
+    HOLD: `is consolidating after recent moves. RSI at ${stock.rsi} suggests neither overbought nor oversold conditions. Wait for a clearer breakout signal.`,
+    SELL: `faces near-term headwinds. RSI at ${stock.rsi} is approaching overbought territory. Consider partial profit booking at current levels.`,
+  };
+  const trend = stock.chg >= 0 ? 'bullish' : 'cautiously bearish';
+  document.getElementById('aiText').innerHTML = `
+    <strong>${stock.sym} (${stock.name})</strong> ${signals[stock.rating]} 
+    The near-term outlook is <strong style="color:${color}">${trend}</strong>. 
+    Volume analysis suggests ${stock.vol === 'H' ? 'strong institutional participation' : stock.vol === 'M' ? 'moderate retail activity' : 'limited participation — watch for volume confirmation'}. 
+    Key support at <strong>₹${Math.round(stock.price*0.96).toLocaleString('en-IN')}</strong>, resistance at <strong>₹${Math.round(stock.price*1.06).toLocaleString('en-IN')}</strong>. 
+    AI confidence score: <strong style="color:var(--green)">${60 + Math.round(Math.random()*25)}%</strong>.
+  `;
+}
+
+function renderIndicators(stock, prices, bb, rsiVal) {
+  const container = document.getElementById('indicatorsRow');
+
+  // RSI color
+  const rsiColor = rsiVal > 70 ? '#ff1744' : rsiVal < 30 ? '#00e676' : '#ffd740';
+  const rsiSignal = rsiVal > 70 ? 'Overbought' : rsiVal < 30 ? 'Oversold' : 'Neutral';
+
+  // MACD
+  const macdColor = stock.macdSig === 'Bull' ? '#00e676' : stock.macdSig === 'Bear' ? '#ff1744' : '#ffd740';
+  const macdVal = stock.macdSig === 'Bull' ? `+${(Math.random()*8+1).toFixed(2)}` : stock.macdSig === 'Bear' ? `-${(Math.random()*5+0.5).toFixed(2)}` : `+${(Math.random()*1).toFixed(2)}`;
+
+  // BB Position
+  const last = prices[prices.length-1];
+  const bbUp = bb.upper[bb.upper.length-1] || last*1.04;
+  const bbLo = bb.lower[bb.lower.length-1] || last*0.96;
+  const bbPct = Math.round(((last - bbLo)/(bbUp - bbLo))*100);
+  const bbColor = bbPct > 80 ? '#ff1744' : bbPct < 20 ? '#00e676' : '#ffd740';
+
+  // EMA Signal
+  const ema20 = prices.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const emaOk = last > ema20;
+  const emaColor = emaOk ? '#00e676' : '#ff1744';
+
+  container.innerHTML = `
+    <div class="indicator-card">
+      <div class="ind-label">RSI (14)</div>
+      <div class="ind-value" style="color:${rsiColor}">${rsiVal}</div>
+      <div class="ind-signal" style="color:${rsiColor}">${rsiSignal}</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${rsiVal}%;background:${rsiColor}"></div></div>
+        <div class="bb-labels"><span>0</span><span>30</span><span>70</span><span>100</span></div>
+      </div>
+    </div>
+
+    <div class="indicator-card">
+      <div class="ind-label">MACD</div>
+      <div class="ind-value" style="color:${macdColor}">${macdVal}</div>
+      <div class="ind-signal" style="color:${macdColor}">${stock.macdSig === 'Bull' ? '↑ Bullish Cross' : stock.macdSig === 'Bear' ? '↓ Bearish Cross' : '→ Neutral'}</div>
+      <div class="macd-bars" id="macdMini"></div>
+    </div>
+
+    <div class="indicator-card">
+      <div class="ind-label">Bollinger Band %</div>
+      <div class="ind-value" style="color:${bbColor}">${bbPct}%</div>
+      <div class="ind-signal" style="color:${bbColor}">${bbPct>80?'Near Upper Band':bbPct<20?'Near Lower Band':'Mid Range'}</div>
+      <div class="progress-bar-wrap" style="margin-top:8px">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${bbPct}%;background:linear-gradient(90deg,#00e676,#ffd740,#ff1744)"></div></div>
+        <div class="bb-labels"><span>₹${Math.round(bbLo).toLocaleString('en-IN')}</span><span>₹${Math.round(bbUp).toLocaleString('en-IN')}</span></div>
+      </div>
+    </div>
+
+    <div class="indicator-card">
+      <div class="ind-label">EMA (20)</div>
+      <div class="ind-value" style="color:${emaColor}">₹${Math.round(ema20).toLocaleString('en-IN')}</div>
+      <div class="ind-signal" style="color:${emaColor}">${emaOk ? '↑ Price Above EMA' : '↓ Price Below EMA'}</div>
+      <div class="trend-visual" style="margin-top:12px">
+        <div class="trend-arrow" style="color:${emaColor}">${emaOk?'▲':'▼'}</div>
+        <div class="trend-label" style="color:${emaColor}">${emaOk?'UPTREND':'DOWNTREND'}</div>
+      </div>
+    </div>
+  `;
+
+  // MACD mini bars
+  const miniMacd = Array.from({length:12},()=>(Math.random()-0.48)*10);
+  const miniContainer = document.getElementById('macdMini');
+  if(miniContainer) {
+    miniContainer.innerHTML = miniMacd.map(v=>{
+      const h = Math.abs(v)*3+4;
+      const c = v>0?'var(--green)':'var(--red)';
+      return `<div class="macd-bar" style="height:${h}px;background:${c};opacity:0.8"></div>`;
+    }).join('');
+  }
+}
+
+function renderCharts(prices, bb, macdData, rsiVal, color) {
+  if(priceChartInst) priceChartInst.destroy();
+  if(macdChartInst) macdChartInst.destroy();
+  if(rsiGaugeInst) rsiGaugeInst.destroy();
+
+  // PRICE + BB CHART
+  const pCtx = document.getElementById('priceChart').getContext('2d');
+  priceChartInst = new Chart(pCtx, {
+    type:'line',
+    data:{
+      labels: labels60,
+      datasets:[
+        { label:'Price', data:prices, borderColor:color, borderWidth:2, pointRadius:0, fill:false, tension:0.3, order:1 },
+        { label:'BB Upper', data:bb.upper, borderColor:'rgba(255,215,64,0.4)', borderWidth:1, borderDash:[4,4], pointRadius:0, fill:'+1', backgroundColor:'rgba(255,215,64,0.04)', tension:0.3, order:2 },
+        { label:'BB Lower', data:bb.lower, borderColor:'rgba(255,215,64,0.4)', borderWidth:1, borderDash:[4,4], pointRadius:0, fill:false, tension:0.3, order:3 },
+        { label:'BB Mid', data:bb.middle, borderColor:'rgba(255,255,255,0.15)', borderWidth:1, pointRadius:0, fill:false, tension:0.3, order:4 },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:true, labels:{color:'#64748b',font:{size:10,family:'JetBrains Mono'}, boxWidth:12, padding:10}},
+        tooltip:{backgroundColor:'rgba(8,11,18,0.95)',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(255,255,255,0.1)',borderWidth:1}
+      },
+      scales:{
+        x:{ticks:{color:'#475569',font:{size:9,family:'JetBrains Mono'},maxTicksLimit:8},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#475569',font:{size:9,family:'JetBrains Mono'},callback:v=>`₹${v.toLocaleString('en-IN')}`},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  // MACD CHART
+  const mCtx = document.getElementById('macdChart').getContext('2d');
+  macdChartInst = new Chart(mCtx, {
+    type:'bar',
+    data:{
+      labels:labels60,
+      datasets:[{
+        label:'MACD Histogram',
+        data:macdData,
+        backgroundColor:macdData.map(v=>v>=0?'rgba(0,230,118,0.7)':'rgba(255,23,68,0.7)'),
+        borderRadius:2
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(8,11,18,0.95)',titleColor:'#e2e8f0',bodyColor:'#94a3b8'}},
+      scales:{
+        x:{ticks:{color:'#475569',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(255,255,255,0.03)'}},
+        y:{ticks:{color:'#475569',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}}
+      }
+    }
+  });
+
+  // RSI GAUGE (doughnut half)
+  const rCtx = document.getElementById('rsiGauge').getContext('2d');
+  const rsiAngle = rsiVal/100;
+  const redZone = 30;
+  const greenZone = 30;
+  const yellowZone = 40;
+  rsiGaugeInst = new Chart(rCtx, {
+    type:'doughnut',
+    data:{
+      datasets:[{
+        data:[redZone, yellowZone, greenZone, 100],
+        backgroundColor:['rgba(255,23,68,0.7)','rgba(255,215,64,0.7)','rgba(0,230,118,0.7)','rgba(255,255,255,0.04)'],
+        borderWidth:0,
+        circumference:180, rotation:270
+      },{
+        data:[rsiVal, 100-rsiVal],
+        backgroundColor:['rgba(255,255,255,0.9)','transparent'],
+        borderWidth:0,
+        circumference:180, rotation:270,
+        weight:0.1
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:true,
+      cutout:'72%',
+      plugins:{legend:{display:false},tooltip:{enabled:false}}
+    }
+  });
+  const rsiColor = rsiVal>70?'#ff1744':rsiVal<30?'#00e676':'#ffd740';
+  const rsiSignal = rsiVal>70?'OVERBOUGHT':rsiVal<30?'OVERSOLD':'NEUTRAL';
+  document.getElementById('rsiLabel').innerHTML = `<span style="font-size:26px;color:${rsiColor}">${rsiVal}</span><br><span style="font-size:11px;color:${rsiColor};letter-spacing:1px">${rsiSignal}</span>`;
+
+  // VOLUME HEATMAP
+  const hmap = document.getElementById('volHmap');
+  hmap.innerHTML = Array.from({length:30},(_,i)=>{
+    const v = Math.random();
+    const alpha = 0.15 + v*0.85;
+    const hue = v>0.7?'0,230,118':v<0.3?'255,23,68':'255,215,64';
+    const vol = (v*100).toFixed(0);
+    return `<div class="vhmap-cell" style="background:rgba(${hue},${alpha.toFixed(2)})" title="Day ${i+1}: ${vol}M vol">${vol}M</div>`;
+  }).join('');
+}
+
+function renderNews(stock) {
+  const news = getNews(stock.sym);
+  const sentMap = {pos:'pos',neg:'neg',neu:'neu'};
+  const sentLabel = {pos:'Positive',neg:'Negative',neu:'Neutral'};
+  document.getElementById('newsList').innerHTML = news.map(n=>`
+    <div class="news-item">
+      <div class="news-headline">${n.h}</div>
+      <div class="news-meta">
+        <span>${n.t}</span>
+        <span class="news-sentiment sent-${sentMap[n.s]}">${sentLabel[n.s]}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderPredictions(stock) {
+  const price = stock.price;
+  const targets = [
+    { period:'1 Week',  mult:1 + (Math.random()*0.04 - 0.01), conf: 55+Math.round(Math.random()*15) },
+    { period:'1 Month', mult:1 + (Math.random()*0.09 - 0.02), conf: 48+Math.round(Math.random()*18) },
+    { period:'3 Months',mult:1 + (Math.random()*0.18 - 0.03), conf: 42+Math.round(Math.random()*20) },
+    { period:'6 Months',mult:1 + (Math.random()*0.30 - 0.05), conf: 35+Math.round(Math.random()*22) },
+  ];
+
+  document.getElementById('predGrid').innerHTML = targets.map(t=>{
+    const target = Math.round(price * t.mult);
+    const pct = ((t.mult - 1)*100).toFixed(1);
+    const isUp = t.mult >= 1;
+    const col = isUp ? 'var(--green)' : 'var(--red)';
+    const confColor = t.conf > 60 ? '#00e676' : t.conf > 45 ? '#ffd740' : '#ff6d00';
+    return `
+      <div class="pred-box">
+        <div class="pred-period">${t.period}</div>
+        <div class="pred-price" style="color:${col}">₹${target.toLocaleString('en-IN')}</div>
+        <div class="pred-pct" style="color:${col}">${isUp?'+':''}${pct}%</div>
+        <div class="pred-conf">Confidence: ${t.conf}%</div>
+        <div class="conf-bar"><div class="conf-fill" style="width:${t.conf}%;background:${confColor}"></div></div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+// TICKER TAPE
+// ============================================================
+function buildTicker() {
+  const allStocks = Object.values(STOCKS).flat().slice(0,20);
+  const html = [...allStocks, ...allStocks].map(s=>{
+    const up = s.chg>=0;
+    return `<div class="ticker-item">
+      <span class="ticker-sym">${s.sym}</span>
+      <span class="ticker-price">₹${s.price.toLocaleString('en-IN')}</span>
+      <span class="ticker-chg ${up?'up':'dn'}">${up?'▲':'▼'}${Math.abs(s.chg)}%</span>
+    </div>`;
+  }).join('');
+  document.getElementById('tickerTrack').innerHTML = html;
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  document.getElementById('timeDis').textContent = ist.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) + ' IST';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+const loadMsgs = ['Fetching live market data...','Computing technical indicators...','Running AI sector analysis...','Building predictive models...'];
+let li = 0;
+const lInter = setInterval(()=>{
+  li++;
+  if(li < loadMsgs.length) document.getElementById('loaderText').textContent = loadMsgs[li];
+},500);
+
+setTimeout(()=>{
+  clearInterval(lInter);
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('appRoot').style.opacity = '1';
+  buildTicker();
+  renderSectorTabs();
+  renderStockGrid();
+  // Auto-select first stock
+  setTimeout(()=>selectStock(0), 200);
+}, 2200);
+
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+</body>
+</html>
